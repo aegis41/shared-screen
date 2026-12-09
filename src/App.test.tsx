@@ -1,10 +1,125 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
+const results = [
+  {
+    id: 31,
+    name: 'Tom Hanks',
+    profile_path: '/hanks.jpg',
+    popularity: 40,
+    known_for_department: 'Acting',
+    known_for: [{ title: 'Forrest Gump' }, { title: 'Cast Away' }],
+  },
+  {
+    id: 99,
+    name: 'Tom Hanks Jr',
+    profile_path: null,
+    popularity: 90,
+    known_for_department: 'Directing',
+  },
+  {
+    id: 500,
+    name: 'Tom Cruise',
+    profile_path: '/cruise.jpg',
+    popularity: 60,
+    known_for_department: 'Acting',
+  },
+]
+
+function renderApp() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <App />
+    </QueryClientProvider>,
+  )
+}
+
 describe('App', () => {
-  it('renders the app title', () => {
-    render(<App />)
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ page: 1, results, total_results: 3 })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('renders the app title and both empty slots', () => {
+    renderApp()
     expect(screen.getByRole('heading', { name: 'Shared Screen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose Actor A' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose Actor B' })).toBeInTheDocument()
+  })
+
+  it('searches through the proxy and shows actors first, by popularity', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
+    await user.type(screen.getByRole('combobox', { name: 'Search Actor A' }), 'tom')
+
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual([
+      'Tom Cruise',
+      'Tom HanksForrest Gump, Cast Away',
+      'Tom Hanks Jr',
+    ])
+    const url = String(fetchMock.mock.calls[0][0])
+    expect(url).toContain('/api/tmdb?')
+    expect(url).toContain('path=%2Fsearch%2Fperson')
+    expect(url).toContain('query=tom')
+  })
+
+  it('does not search for a single letter', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
+    await user.type(screen.getByRole('combobox'), 't')
+    await new Promise((r) => setTimeout(r, 350))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('fills the slot with a TMDB link when an actor is picked', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Choose Actor B' }))
+    await user.type(screen.getByRole('combobox'), 'tom')
+    await user.click(await screen.findByRole('option', { name: /Forrest Gump/ }))
+
+    const link = screen.getByRole('link', { name: 'Tom Hanks' })
+    expect(link).toHaveAttribute('href', 'https://www.themoviedb.org/person/31')
+    expect(screen.getByRole('button', { name: 'Change Actor B' })).toBeInTheDocument()
+  })
+
+  it('selects with the keyboard and closes with Escape', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
+    await user.type(screen.getByRole('combobox'), 'tom')
+    await screen.findAllByRole('option')
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(screen.getByRole('link', { name: 'Tom Hanks' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Change Actor A' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('shows a retry option when the search fails', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }))
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
+    await user.type(screen.getByRole('combobox'), 'tom')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Search failed')
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findAllByRole('option')).toHaveLength(3)
   })
 })
