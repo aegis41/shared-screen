@@ -24,3 +24,13 @@ npm run dev
 | `npm test`             | Run Vitest once                |
 
 CI (GitHub Actions) runs lint, format check, type check, tests and build on every PR.
+
+## TMDB proxy
+
+The browser never talks to TMDB directly. It calls `/api/tmdb?path=<tmdb path>&<params>`, a Vercel function (`api/tmdb.ts`) that:
+
+- only allows `/search/person`, `/person/{id}/combined_credits`, `/movie/{id}/credits` and `/tv/{id}/aggregate_credits`
+- keeps the TMDB token server side (`TMDB_TOKEN` env var)
+- caches each successful answer in Upstash Redis for 7 days (`x-cache: HIT` or `MISS` header)
+
+To run it locally, install the Vercel CLI, copy `.env.example` to `.env.local`, fill in the values, and run `vercel dev`.
