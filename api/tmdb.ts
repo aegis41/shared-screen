@@ -1,5 +1,5 @@
-import { createRedisCache } from './_lib/redisCache'
-import { handleTmdbRequest } from './_lib/tmdbProxy'
+import { createRedisCache } from './_lib/redisCache.js'
+import { handleTmdbRequest } from './_lib/tmdbProxy.js'
 
 const cache = createRedisCache(process.env)
 

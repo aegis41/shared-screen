@@ -1,5 +1,5 @@
 import { Redis } from '@upstash/redis'
-import type { Cache } from './tmdbProxy'
+import type { Cache } from './tmdbProxy.js'
 
 /**
  * Upstash Redis cache. Our Vercel project's Upstash connection uses the SHARED_SCREEN_CACHE_ prefix.

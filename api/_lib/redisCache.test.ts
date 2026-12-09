@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { createRedisCache } from './redisCache'
+import { createRedisCache } from './redisCache.js'
 
 describe('createRedisCache', () => {
   it('returns null when no Redis settings are present', () => {

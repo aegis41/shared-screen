@@ -6,7 +6,7 @@ import {
   handleTmdbRequest,
   isAllowedPath,
   type Cache,
-} from './tmdbProxy'
+} from './tmdbProxy.js'
 
 function memoryCache(initial: Record<string, unknown> = {}) {
   const store = new Map(Object.entries(initial))
