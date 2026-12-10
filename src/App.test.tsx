@@ -52,11 +52,12 @@ describe('App', () => {
     vi.unstubAllGlobals()
   })
 
-  it('renders the app title and both empty slots', () => {
+  it('renders the title, a searchable A slot, and a locked B slot', () => {
     renderApp()
     expect(screen.getByRole('heading', { name: 'Shared Screen' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Choose Actor A' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Choose Actor B' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Actor B/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Pick actor A first')).toBeInTheDocument()
   })
 
   it('searches through the proxy and shows actors first, by popularity', async () => {
@@ -86,16 +87,18 @@ describe('App', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('fills the slot with a TMDB link when an actor is picked', async () => {
+  it('fills slot A with a TMDB link and points B to the co-star list', async () => {
     const user = userEvent.setup()
     renderApp()
-    await user.click(screen.getByRole('button', { name: 'Choose Actor B' }))
+    await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
     await user.type(screen.getByRole('combobox'), 'tom')
     await user.click(await screen.findByRole('option', { name: /Forrest Gump/ }))
 
     const link = screen.getByRole('link', { name: 'Tom Hanks' })
     expect(link).toHaveAttribute('href', 'https://www.themoviedb.org/person/31')
-    expect(screen.getByRole('button', { name: 'Change Actor B' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change Actor A' })).toBeInTheDocument()
+    expect(screen.getByText('Pick a co-star from the list')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Actor B/ })).not.toBeInTheDocument()
   })
 
   it('selects with the keyboard and closes with Escape', async () => {

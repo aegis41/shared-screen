@@ -6,14 +6,17 @@ import { ActorSearch } from './ActorSearch'
 interface Props {
   slot: 'A' | 'B'
   actor: Person | null
-  onChange: (person: Person) => void
+  /** Only slot A searches. Slot B is filled from A's co-star list. */
+  onChange?: (person: Person) => void
+  /** Shown when the slot is empty and has no search. */
+  placeholder?: string
 }
 
-export function ActorSlot({ slot, actor, onChange }: Props) {
+export function ActorSlot({ slot, actor, onChange, placeholder }: Props) {
   const [searching, setSearching] = useState(false)
   const label = `Actor ${slot}`
 
-  if (searching) {
+  if (searching && onChange) {
     return (
       <div className="actor-slot actor-slot--searching">
         <span className="actor-slot__badge">{slot}</span>
@@ -44,14 +47,18 @@ export function ActorSlot({ slot, actor, onChange }: Props) {
           <a href={tmdbPersonUrl(actor.id)} target="_blank" rel="noreferrer">
             {actor.name}
           </a>
-          <button type="button" onClick={() => setSearching(true)} aria-label={`Change ${label}`}>
-            Change
-          </button>
+          {onChange && (
+            <button type="button" onClick={() => setSearching(true)} aria-label={`Change ${label}`}>
+              Change
+            </button>
+          )}
         </>
-      ) : (
+      ) : onChange ? (
         <button type="button" onClick={() => setSearching(true)}>
           Choose {label}
         </button>
+      ) : (
+        <span className="actor-slot__placeholder">{placeholder}</span>
       )}
     </div>
   )

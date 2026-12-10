@@ -114,3 +114,8 @@ main {
   font-size: 0.8rem;
   opacity: 0.75;
 }
+
+.actor-slot__placeholder {
+  opacity: 0.6;
+  font-style: italic;
+}
