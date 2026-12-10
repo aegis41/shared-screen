@@ -1,5 +1,6 @@
 import { tmdbImage, tmdbPersonUrl } from '../api/tmdb'
 import type { CoStar, Person } from '../api/types'
+import { SORT_LABELS, type CoStarSort } from '../domain/sortCoStars'
 
 interface Props {
   actor: Person
@@ -11,6 +12,8 @@ interface Props {
   selectedId: number | null
   onSelect: (coStar: CoStar) => void
   onRetry: () => void
+  sort: CoStarSort
+  onSortChange: (sort: CoStarSort) => void
 }
 
 function Photo({ path, size }: { path: string | null; size: number }) {
@@ -36,6 +39,8 @@ export function CoStarPanel({
   selectedId,
   onSelect,
   onRetry,
+  sort,
+  onSortChange,
 }: Props) {
   const done = !creditsLoading && loaded + failed >= total
   const percent = total === 0 ? 0 : Math.round(((loaded + failed) / total) * 100)
@@ -68,6 +73,19 @@ export function CoStarPanel({
           </span>
         </div>
       )}
+
+      <div className="costar-panel__controls">
+        <label>
+          Sort by{' '}
+          <select value={sort} onChange={(e) => onSortChange(e.target.value as CoStarSort)}>
+            {(Object.keys(SORT_LABELS) as CoStarSort[]).map((key) => (
+              <option key={key} value={key}>
+                {SORT_LABELS[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {failed > 0 && done && (
         <p role="alert" className="costar-panel__warning">

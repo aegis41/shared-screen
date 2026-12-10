@@ -139,7 +139,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp()
     await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
-    await user.type(screen.getByRole('combobox'), 't')
+    await user.type(screen.getByRole('combobox', { name: /Search/ }), 't')
     await new Promise((r) => setTimeout(r, 350))
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -148,7 +148,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp()
     await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
-    await user.type(screen.getByRole('combobox'), 'tom')
+    await user.type(screen.getByRole('combobox', { name: /Search/ }), 'tom')
     await user.click(await screen.findByRole('option', { name: /Forrest Gump/ }))
 
     const link = within(screen.getByRole('banner')).getByRole('link', { name: 'Tom Hanks' })
@@ -161,6 +161,14 @@ describe('App', () => {
     const rows = within(panel).getAllByRole('button', { pressed: false })
     expect(rows.map((r) => r.textContent)).toEqual(['Robin Wright225.0', 'Peter Scolari110.0'])
 
+    await user.selectOptions(within(panel).getByLabelText('Sort by'), 'name')
+    expect(
+      within(panel)
+        .getAllByRole('button', { pressed: false })
+        .map((r) => r.textContent),
+    ).toEqual(['Peter Scolari110.0', 'Robin Wright225.0'])
+    await user.selectOptions(within(panel).getByLabelText('Sort by'), 'shared')
+
     await user.click(rows[0])
     expect(within(panel).getByRole('button', { pressed: true })).toHaveTextContent('Robin Wright')
     expect(screen.getByText(/Comparing Tom Hanks and Robin Wright/)).toBeInTheDocument()
@@ -171,7 +179,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp()
     await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
-    await user.type(screen.getByRole('combobox'), 'tom')
+    await user.type(screen.getByRole('combobox', { name: /Search/ }), 'tom')
     await screen.findAllByRole('option')
     await user.keyboard('{ArrowDown}{Enter}')
     expect(
@@ -180,7 +188,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Change Actor A' }))
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /Search/ })).not.toBeInTheDocument()
   })
 
   it('shows a retry option when the search fails', async () => {
@@ -188,7 +196,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp()
     await user.click(screen.getByRole('button', { name: 'Choose Actor A' }))
-    await user.type(screen.getByRole('combobox'), 'tom')
+    await user.type(screen.getByRole('combobox', { name: /Search/ }), 'tom')
     expect(await screen.findByRole('alert')).toHaveTextContent('Search failed')
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findAllByRole('option')).toHaveLength(3)
