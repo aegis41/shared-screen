@@ -5,6 +5,8 @@ import {
   type RawCastCredit,
 } from '../api/types'
 
+import { isSelfRole } from './selfRole'
+
 const excludedGenres = new Set<number>(Object.values(EXCLUDED_TV_GENRES))
 
 export function creditKey(mediaType: 'movie' | 'tv', id: number): string {
@@ -24,6 +26,7 @@ function isExcluded(raw: RawCastCredit): boolean {
  * Turns TMDB combined_credits into our credit list:
  * - acting (cast) credits only, crew is ignored
  * - TV with Talk, News or Reality genres removed
+ * - appearances as "Self" / "Himself" / "Herself" removed
  * - each movie or show appears once; multiple roles are merged and TV episodes summed
  * Sorted newest first, undated last.
  */
@@ -33,6 +36,8 @@ export function toCredits(response: CombinedCreditsResponse): Credit[] {
   for (const raw of response.cast) {
     if (raw.media_type !== 'movie' && raw.media_type !== 'tv') continue
     if (isExcluded(raw)) continue
+    // Appearing as themselves (documentaries, award shows) is not an acting credit.
+    if (isSelfRole(raw.character)) continue
 
     const key = creditKey(raw.media_type, raw.id)
     const character = raw.character?.trim()

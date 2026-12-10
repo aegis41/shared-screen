@@ -148,3 +148,42 @@ describe('cast mappers', () => {
     expect(m.characters).toEqual(['Ned', 'Ned (flashback)'])
   })
 })
+
+describe('self appearances', () => {
+  it('leaves people appearing as themselves out of movie casts', () => {
+    const cast = movieCast({
+      id: 1,
+      cast: [
+        { id: 2, name: 'Steven Spielberg', profile_path: null, character: 'Himself' },
+        { id: 3, name: 'Robin Wright', profile_path: null, character: 'Jenny' },
+      ],
+    })
+    expect(cast.map((m) => m.name)).toEqual(['Robin Wright'])
+  })
+
+  it('drops self roles on TV and does not count their episodes', () => {
+    const cast = tvCast({
+      id: 1,
+      cast: [
+        {
+          id: 2,
+          name: 'Only Self',
+          profile_path: null,
+          total_episode_count: 20,
+          roles: [{ character: 'Self - Guest', episode_count: 20 }],
+        },
+        {
+          id: 3,
+          name: 'Mixed',
+          profile_path: null,
+          total_episode_count: 12,
+          roles: [
+            { character: 'Doctor', episode_count: 2 },
+            { character: 'Herself', episode_count: 10 },
+          ],
+        },
+      ],
+    })
+    expect(cast.map((m) => [m.name, m.episodeCount])).toEqual([['Mixed', 2]])
+  })
+})

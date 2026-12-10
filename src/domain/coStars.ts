@@ -6,22 +6,31 @@ import type {
   TvAggregateCreditsResponse,
 } from '../api/types'
 
+import { isSelfRole } from './selfRole'
+
 export const DEFAULT_MIN_EPISODES = 3
 
+/** Cast members playing a role. People appearing as themselves are left out. */
 export function movieCast(response: MovieCreditsResponse): CastMember[] {
-  return response.cast.map((m) => ({
-    id: m.id,
-    name: m.name,
-    profilePath: m.profile_path,
-    popularity: m.popularity ?? 0,
-    characters: m.character ? [m.character] : [],
-    episodeCount: null,
-  }))
+  return response.cast
+    .filter((m) => !isSelfRole(m.character))
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      profilePath: m.profile_path,
+      popularity: m.popularity ?? 0,
+      characters: m.character ? [m.character] : [],
+      episodeCount: null,
+    }))
 }
 
+/** Cast members playing a role. Self roles are dropped and their episodes not counted. */
 export function tvCast(response: TvAggregateCreditsResponse): CastMember[] {
-  return response.cast.map((m) => {
-    const roles = m.roles ?? []
+  return response.cast.flatMap((m) => {
+    const allRoles = m.roles ?? []
+    const roles = allRoles.filter((r) => !isSelfRole(r.character))
+    if (allRoles.length > 0 && roles.length === 0) return []
+    const hadSelfRoles = roles.length < allRoles.length
     return {
       id: m.id,
       name: m.name,
@@ -29,7 +38,9 @@ export function tvCast(response: TvAggregateCreditsResponse): CastMember[] {
       popularity: m.popularity ?? 0,
       characters: roles.map((r) => r.character?.trim() ?? '').filter(Boolean),
       episodeCount:
-        m.total_episode_count ?? roles.reduce((sum, r) => sum + (r.episode_count ?? 0), 0),
+        hadSelfRoles || m.total_episode_count == null
+          ? roles.reduce((sum, r) => sum + (r.episode_count ?? 0), 0)
+          : m.total_episode_count,
     }
   })
 }

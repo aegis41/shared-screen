@@ -102,3 +102,27 @@ describe('toCredits', () => {
     expect(toCredits(response([movie(1, { character: '' })]))[0].characters).toEqual([])
   })
 })
+
+describe('self appearances', () => {
+  it('drops credits where the actor appears as themselves', () => {
+    const credits = toCredits(
+      response([
+        movie(1, { character: 'Himself', genre_ids: [99] }),
+        tv(2, { character: 'Self - Presenter', genre_ids: [] }),
+        movie(3, { character: 'Forrest Gump' }),
+      ]),
+    )
+    expect(credits.map((c) => c.id)).toEqual([3])
+  })
+
+  it('keeps a show where the actor also had a real role, counting only those episodes', () => {
+    const credits = toCredits(
+      response([
+        tv(9, { character: 'Herself', episode_count: 5 }),
+        tv(9, { character: 'Dr. Lee', episode_count: 4 }),
+      ]),
+    )
+    expect(credits[0].characters).toEqual(['Dr. Lee'])
+    expect(credits[0].episodeCount).toBe(4)
+  })
+})
