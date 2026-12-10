@@ -1,5 +1,9 @@
 /** Client for our /api/tmdb proxy. The browser never talks to TMDB directly. */
 
+import { createLimiter } from './limit'
+
+const limit = createLimiter(8)
+
 export class TmdbError extends Error {
   readonly status: number
 
@@ -16,11 +20,14 @@ export async function tmdbGet<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const qs = new URLSearchParams({ path, ...params })
-  const res = await fetch(`/api/tmdb?${qs.toString()}`, { signal })
-  if (!res.ok) {
-    throw new TmdbError(res.status, `TMDB request failed (${res.status})`)
-  }
-  return (await res.json()) as T
+  return limit(async () => {
+    signal?.throwIfAborted()
+    const res = await fetch(`/api/tmdb?${qs.toString()}`, { signal })
+    if (!res.ok) {
+      throw new TmdbError(res.status, `TMDB request failed (${res.status})`)
+    }
+    return (await res.json()) as T
+  })
 }
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p'
