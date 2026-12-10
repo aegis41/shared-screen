@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import type { CoStar, Person } from './api/types'
 import { CoStarPanel } from './components/CoStarPanel'
 import { TopBar } from './components/TopBar'
+import { VennDiagram } from './components/VennDiagram'
 import { DEFAULT_MIN_EPISODES } from './domain/coStars'
 import { sortCoStars, type CoStarSort } from './domain/sortCoStars'
+import { regionLabel, splitVenn, type VennRegion } from './domain/venn'
 import { useCoStars } from './hooks/useCoStars'
 import { usePersonCredits } from './hooks/usePersonCredits'
 
@@ -20,6 +22,18 @@ export default function App() {
   const coStars = useCoStars(a?.id, creditsA.data, minEpisodes)
   const [sort, setSort] = useState<CoStarSort>('shared')
   const sortedCoStars = useMemo(() => sortCoStars(coStars.coStars, sort), [coStars.coStars, sort])
+  const creditsB = usePersonCredits(b?.id)
+  const regions = useMemo(
+    () =>
+      creditsA.data && creditsB.data ? splitVenn(creditsA.data, creditsB.data, minEpisodes) : null,
+    [creditsA.data, creditsB.data, minEpisodes],
+  )
+  const [region, setRegion] = useState<VennRegion>('both')
+
+  function changeB(person: Person) {
+    setB(person)
+    setRegion('both')
+  }
 
   function changeA(person: Person) {
     setA(person)
@@ -59,17 +73,38 @@ export default function App() {
               total={coStars.total}
               creditsLoading={creditsA.isPending}
               selectedId={b?.id ?? null}
-              onSelect={(c) => setB(coStarToPerson(c))}
+              onSelect={(c) => changeB(coStarToPerson(c))}
               onRetry={coStars.retryFailed}
             />
           )}
           <main className="comparison">
-            {b ? (
-              <p>
-                Comparing {a.name} and {b.name}. The Venn diagram arrives in SSCR-11.
+            {!b && <p>Pick a co-star on the left to compare.</p>}
+            {b && creditsB.isError && (
+              <p role="alert">
+                Could not load {b.name}&apos;s credits.{' '}
+                <button type="button" onClick={() => creditsB.refetch()}>
+                  Retry
+                </button>
               </p>
-            ) : (
-              <p>Pick a co-star on the left to compare.</p>
+            )}
+            {b && !creditsB.isError && !regions && <p>Loading {b.name}&apos;s credits...</p>}
+            {b && regions && (
+              <>
+                <VennDiagram
+                  nameA={a.name}
+                  nameB={b.name}
+                  counts={{
+                    onlyA: regions.onlyA.length,
+                    both: regions.both.length,
+                    onlyB: regions.onlyB.length,
+                  }}
+                  selected={region}
+                  onSelect={setRegion}
+                />
+                <p className="comparison__note">
+                  Showing {regionLabel(region, a.name, b.name)}. The title list arrives in SSCR-12.
+                </p>
+              </>
             )}
           </main>
         </div>

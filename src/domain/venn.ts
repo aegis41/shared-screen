@@ -48,3 +48,11 @@ export function splitVenn(
     onlyB: bCredits.filter((c) => !sharedKeys.has(c.key)),
   }
 }
+
+export type VennRegion = 'onlyA' | 'both' | 'onlyB'
+
+export function regionLabel(region: VennRegion, nameA: string, nameB: string): string {
+  if (region === 'onlyA') return `Only ${nameA}`
+  if (region === 'onlyB') return `Only ${nameB}`
+  return 'Both'
+}

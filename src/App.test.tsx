@@ -47,6 +47,21 @@ const credits = {
   crew: [],
 }
 
+const robinCredits = {
+  id: 7,
+  cast: [
+    { id: 13, media_type: 'movie', credit_id: 'r1', title: 'Forrest Gump', poster_path: null },
+    {
+      id: 20,
+      media_type: 'movie',
+      credit_id: 'r2',
+      title: 'The Princess Bride',
+      poster_path: null,
+    },
+  ],
+  crew: [],
+}
+
 function renderApp() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -62,6 +77,9 @@ describe('App', () => {
   beforeEach(() => {
     fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
+      if (url.includes('%2Fperson%2F7%2Fcombined_credits')) {
+        return new Response(JSON.stringify(robinCredits))
+      }
       if (url.includes('combined_credits')) {
         return new Response(JSON.stringify(credits))
       }
@@ -182,7 +200,15 @@ describe('App', () => {
 
     await user.click(rows[0])
     expect(within(panel).getByRole('button', { pressed: true })).toHaveTextContent('Robin Wright')
-    expect(screen.getByText(/Comparing Tom Hanks and Robin Wright/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Both: 1 title' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Only Tom Hanks: 1 title' })).toBeInTheDocument()
+    const onlyB = screen.getByRole('button', { name: 'Only Robin Wright: 1 title' })
+    await user.click(onlyB)
+    expect(onlyB).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Showing Only Robin Wright/)).toBeInTheDocument()
     expect(screen.queryByText('Pick a co-star from the list')).not.toBeInTheDocument()
   })
 
