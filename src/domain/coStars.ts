@@ -10,6 +10,9 @@ import { isSelfRole } from './selfRole'
 
 export const DEFAULT_MIN_EPISODES = 3
 
+/** Slider range for the minimum episodes both actors need on a show. */
+export const MIN_EPISODES_RANGE = [1, 20] as const
+
 /** Cast members playing a role. People appearing as themselves are left out. */
 export function movieCast(response: MovieCreditsResponse): CastMember[] {
   return response.cast
