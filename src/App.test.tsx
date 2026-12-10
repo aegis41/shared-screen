@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -82,8 +82,20 @@ describe('App', () => {
             id: 1,
             cast: [
               { id: 31, name: 'Tom Hanks', profile_path: null, total_episode_count: 37 },
-              { id: 7, name: 'Robin Wright', profile_path: null, total_episode_count: 3 },
-              { id: 8, name: 'Peter Scolari', profile_path: null, total_episode_count: 37 },
+              {
+                id: 7,
+                name: 'Robin Wright',
+                profile_path: null,
+                popularity: 25,
+                total_episode_count: 3,
+              },
+              {
+                id: 8,
+                name: 'Peter Scolari',
+                profile_path: null,
+                popularity: 10,
+                total_episode_count: 37,
+              },
             ],
           }),
         )
@@ -139,17 +151,20 @@ describe('App', () => {
     await user.type(screen.getByRole('combobox'), 'tom')
     await user.click(await screen.findByRole('option', { name: /Forrest Gump/ }))
 
-    const link = screen.getByRole('link', { name: 'Tom Hanks' })
+    const link = within(screen.getByRole('banner')).getByRole('link', { name: 'Tom Hanks' })
     expect(link).toHaveAttribute('href', 'https://www.themoviedb.org/person/31')
     expect(screen.getByRole('button', { name: 'Change Actor A' })).toBeInTheDocument()
     expect(screen.getByText('Pick a co-star from the list')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actor B/ })).not.toBeInTheDocument()
-    expect(await screen.findByText(/Tom Hanks: 2 acting credits/)).toBeInTheDocument()
-    expect(await screen.findByText(/Checked 2 of 2 casts, 2 co-stars/)).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Robin Wright: 2 shared',
-      'Peter Scolari: 1 shared',
-    ])
+    const panel = await screen.findByRole('complementary', { name: 'Co-stars of Tom Hanks' })
+    expect(await within(panel).findByText('2 co-stars across 2 titles')).toBeInTheDocument()
+    const rows = within(panel).getAllByRole('button', { pressed: false })
+    expect(rows.map((r) => r.textContent)).toEqual(['Robin Wright225.0', 'Peter Scolari110.0'])
+
+    await user.click(rows[0])
+    expect(within(panel).getByRole('button', { pressed: true })).toHaveTextContent('Robin Wright')
+    expect(screen.getByText(/Comparing Tom Hanks and Robin Wright/)).toBeInTheDocument()
+    expect(screen.queryByText('Pick a co-star from the list')).not.toBeInTheDocument()
   })
 
   it('selects with the keyboard and closes with Escape', async () => {
@@ -159,7 +174,9 @@ describe('App', () => {
     await user.type(screen.getByRole('combobox'), 'tom')
     await screen.findAllByRole('option')
     await user.keyboard('{ArrowDown}{Enter}')
-    expect(screen.getByRole('link', { name: 'Tom Hanks' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Tom Hanks' }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Change Actor A' }))
     await user.keyboard('{Escape}')

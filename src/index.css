@@ -119,3 +119,110 @@ main {
   opacity: 0.6;
   font-style: italic;
 }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(20rem, 26rem) 1fr;
+  height: calc(100vh - 6rem);
+}
+
+.comparison {
+  max-width: none;
+  margin: 0;
+  padding: 1rem 1.5rem;
+}
+
+.costar-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1rem;
+  border-right: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.costar-panel__actor {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.costar-panel__actor h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.costar-panel__actor a {
+  color: inherit;
+}
+
+.costar-panel__summary {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.costar-panel__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+}
+
+.costar-panel__progress progress {
+  flex: 1;
+}
+
+.costar-panel__warning {
+  font-size: 0.85rem;
+}
+
+.costar-panel img,
+.costar-panel .actor-photo--empty {
+  border-radius: 4px;
+  object-fit: cover;
+  flex: none;
+}
+
+.costar-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.costar-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 3rem 3.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.costar-row:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.costar-row[aria-pressed='true'] {
+  background: color-mix(in srgb, Highlight 25%, transparent);
+}
+
+.costar-row__shared {
+  font-weight: 700;
+  text-align: right;
+}
+
+.costar-row__popularity {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  text-align: right;
+}
