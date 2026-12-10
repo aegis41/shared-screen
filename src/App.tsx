@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CoStar, Person } from './api/types'
 import { CoStarPanel } from './components/CoStarPanel'
 import { TopBar } from './components/TopBar'
+import { sortCoStars, type CoStarSort } from './domain/sortCoStars'
 import { useCoStars } from './hooks/useCoStars'
 import { usePersonCredits } from './hooks/usePersonCredits'
 
@@ -15,6 +16,8 @@ export default function App() {
   const [b, setB] = useState<Person | null>(null)
   const creditsA = usePersonCredits(a?.id)
   const coStars = useCoStars(a?.id, creditsA.data)
+  const [sort, setSort] = useState<CoStarSort>('shared')
+  const sortedCoStars = useMemo(() => sortCoStars(coStars.coStars, sort), [coStars.coStars, sort])
 
   function changeA(person: Person) {
     setA(person)
@@ -44,7 +47,9 @@ export default function App() {
           ) : (
             <CoStarPanel
               actor={a}
-              coStars={coStars.coStars}
+              coStars={sortedCoStars}
+              sort={sort}
+              onSortChange={setSort}
               loaded={coStars.loaded}
               failed={coStars.failed}
               total={coStars.total}
