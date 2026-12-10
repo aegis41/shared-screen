@@ -29,6 +29,24 @@ const results = [
   },
 ]
 
+const credits = {
+  id: 31,
+  cast: [
+    { id: 13, media_type: 'movie', credit_id: 'a', title: 'Forrest Gump', poster_path: null },
+    { id: 1, media_type: 'tv', credit_id: 'b', name: 'Bosom Buddies', poster_path: null },
+    { id: 1, media_type: 'tv', credit_id: 'c', name: 'Bosom Buddies', poster_path: null },
+    {
+      id: 2,
+      media_type: 'tv',
+      credit_id: 'd',
+      name: 'A Talk Show',
+      genre_ids: [10767],
+      poster_path: null,
+    },
+  ],
+  crew: [],
+}
+
 function renderApp() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -42,9 +60,13 @@ describe('App', () => {
   let fetchMock: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ page: 1, results, total_results: 3 })),
-    )
+    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('combined_credits')) {
+        return new Response(JSON.stringify(credits))
+      }
+      return new Response(JSON.stringify({ page: 1, results, total_results: 3 }))
+    })
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -99,6 +121,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Change Actor A' })).toBeInTheDocument()
     expect(screen.getByText('Pick a co-star from the list')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actor B/ })).not.toBeInTheDocument()
+    expect(await screen.findByText(/Tom Hanks: 2 acting credits/)).toBeInTheDocument()
   })
 
   it('selects with the keyboard and closes with Escape', async () => {
