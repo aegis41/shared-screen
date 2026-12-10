@@ -65,6 +65,29 @@ describe('App', () => {
       if (url.includes('combined_credits')) {
         return new Response(JSON.stringify(credits))
       }
+      if (url.includes('%2Fmovie%2F13%2Fcredits')) {
+        return new Response(
+          JSON.stringify({
+            id: 13,
+            cast: [
+              { id: 31, name: 'Tom Hanks', profile_path: null },
+              { id: 7, name: 'Robin Wright', profile_path: null, popularity: 5 },
+            ],
+          }),
+        )
+      }
+      if (url.includes('aggregate_credits')) {
+        return new Response(
+          JSON.stringify({
+            id: 1,
+            cast: [
+              { id: 31, name: 'Tom Hanks', profile_path: null, total_episode_count: 37 },
+              { id: 7, name: 'Robin Wright', profile_path: null, total_episode_count: 3 },
+              { id: 8, name: 'Peter Scolari', profile_path: null, total_episode_count: 37 },
+            ],
+          }),
+        )
+      }
       return new Response(JSON.stringify({ page: 1, results, total_results: 3 }))
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -122,6 +145,11 @@ describe('App', () => {
     expect(screen.getByText('Pick a co-star from the list')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Actor B/ })).not.toBeInTheDocument()
     expect(await screen.findByText(/Tom Hanks: 2 acting credits/)).toBeInTheDocument()
+    expect(await screen.findByText(/Checked 2 of 2 casts, 2 co-stars/)).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Robin Wright: 2 shared',
+      'Peter Scolari: 1 shared',
+    ])
   })
 
   it('selects with the keyboard and closes with Escape', async () => {

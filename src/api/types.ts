@@ -57,3 +57,58 @@ export interface Credit {
   episodeCount: number | null
   popularity: number
 }
+
+/** Cast entry from /movie/{id}/credits. */
+export interface MovieCastMember {
+  id: number
+  name: string
+  profile_path: string | null
+  popularity?: number
+  character?: string
+}
+
+export interface MovieCreditsResponse {
+  id: number
+  cast: MovieCastMember[]
+}
+
+/** Cast entry from /tv/{id}/aggregate_credits (all seasons combined). */
+export interface TvCastMember {
+  id: number
+  name: string
+  profile_path: string | null
+  popularity?: number
+  total_episode_count?: number
+  roles?: Array<{ character?: string; episode_count?: number }>
+}
+
+export interface TvAggregateCreditsResponse {
+  id: number
+  cast: TvCastMember[]
+}
+
+/** One person in a title's cast, in our shape. */
+export interface CastMember {
+  id: number
+  name: string
+  profilePath: string | null
+  popularity: number
+  characters: string[]
+  /** TV only. */
+  episodeCount: number | null
+}
+
+/** A title's cast, ready for tallying. */
+export interface TitleCast {
+  credit: Credit
+  cast: CastMember[]
+}
+
+export interface CoStar {
+  id: number
+  name: string
+  profilePath: string | null
+  popularity: number
+  /** Keys of the titles A and this co-star share, e.g. ["movie:13", "tv:1"]. */
+  sharedKeys: string[]
+}
