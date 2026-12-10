@@ -1,12 +1,17 @@
 import { useState } from 'react'
-import type { Person } from './api/types'
+import type { CoStar, Person } from './api/types'
+import { CoStarPanel } from './components/CoStarPanel'
 import { TopBar } from './components/TopBar'
 import { useCoStars } from './hooks/useCoStars'
 import { usePersonCredits } from './hooks/usePersonCredits'
 
+function coStarToPerson(c: CoStar): Person {
+  return { id: c.id, name: c.name, profile_path: c.profilePath, popularity: c.popularity }
+}
+
 export default function App() {
   const [a, setA] = useState<Person | null>(null)
-  // B is always one of A's co-stars, picked from the co-star list (SSCR-7).
+  // B is always one of A's co-stars, picked from the co-star list.
   const [b, setB] = useState<Person | null>(null)
   const creditsA = usePersonCredits(a?.id)
   const coStars = useCoStars(a?.id, creditsA.data)
@@ -20,34 +25,46 @@ export default function App() {
   return (
     <>
       <TopBar a={a} b={b} onChangeA={changeA} />
-      <main>
-        {!a && <p>Pick an actor to see who they have worked with most.</p>}
-        {a && creditsA.isPending && <p>Loading {a.name}&apos;s credits…</p>}
-        {a && creditsA.isError && (
-          <p role="alert">
-            Could not load {a.name}&apos;s credits.{' '}
-            <button type="button" onClick={() => creditsA.refetch()}>
-              Retry
-            </button>
-          </p>
-        )}
-        {a && creditsA.data && (
-          <section aria-label="Co-stars (preview)">
-            <p>
-              {a.name}: {creditsA.data.length} acting credits. Checked {coStars.loaded} of{' '}
-              {coStars.total} casts, {coStars.coStars.length} co-stars so far.
-            </p>
-            {/* Temporary top 10 until the co-star panel lands in SSCR-7. */}
-            <ol>
-              {coStars.coStars.slice(0, 10).map((c) => (
-                <li key={c.id}>
-                  {c.name}: {c.sharedKeys.length} shared
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-      </main>
+      {!a && (
+        <main>
+          <p>Pick an actor to see who they have worked with most.</p>
+        </main>
+      )}
+      {a && (
+        <div className="layout">
+          {creditsA.isError ? (
+            <aside className="costar-panel">
+              <p role="alert">
+                Could not load {a.name}&apos;s credits.{' '}
+                <button type="button" onClick={() => creditsA.refetch()}>
+                  Retry
+                </button>
+              </p>
+            </aside>
+          ) : (
+            <CoStarPanel
+              actor={a}
+              coStars={coStars.coStars}
+              loaded={coStars.loaded}
+              failed={coStars.failed}
+              total={coStars.total}
+              creditsLoading={creditsA.isPending}
+              selectedId={b?.id ?? null}
+              onSelect={(c) => setB(coStarToPerson(c))}
+              onRetry={coStars.retryFailed}
+            />
+          )}
+          <main className="comparison">
+            {b ? (
+              <p>
+                Comparing {a.name} and {b.name}. The Venn diagram arrives in SSCR-11.
+              </p>
+            ) : (
+              <p>Pick a co-star on the left to compare.</p>
+            )}
+          </main>
+        </div>
+      )}
     </>
   )
 }
