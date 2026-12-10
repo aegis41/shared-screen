@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CoStar, Person } from './api/types'
 import { CoStarPanel } from './components/CoStarPanel'
 import { TopBar } from './components/TopBar'
+import { DEFAULT_MIN_EPISODES } from './domain/coStars'
 import { sortCoStars, type CoStarSort } from './domain/sortCoStars'
 import { useCoStars } from './hooks/useCoStars'
 import { usePersonCredits } from './hooks/usePersonCredits'
@@ -15,7 +16,8 @@ export default function App() {
   // B is always one of A's co-stars, picked from the co-star list.
   const [b, setB] = useState<Person | null>(null)
   const creditsA = usePersonCredits(a?.id)
-  const coStars = useCoStars(a?.id, creditsA.data)
+  const [minEpisodes, setMinEpisodes] = useState(DEFAULT_MIN_EPISODES)
+  const coStars = useCoStars(a?.id, creditsA.data, minEpisodes)
   const [sort, setSort] = useState<CoStarSort>('shared')
   const sortedCoStars = useMemo(() => sortCoStars(coStars.coStars, sort), [coStars.coStars, sort])
 
@@ -50,6 +52,8 @@ export default function App() {
               coStars={sortedCoStars}
               sort={sort}
               onSortChange={setSort}
+              minEpisodes={minEpisodes}
+              onMinEpisodesChange={setMinEpisodes}
               loaded={coStars.loaded}
               failed={coStars.failed}
               total={coStars.total}

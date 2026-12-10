@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -168,6 +168,17 @@ describe('App', () => {
         .map((r) => r.textContent),
     ).toEqual(['Peter Scolari110.0', 'Robin Wright225.0'])
     await user.selectOptions(within(panel).getByLabelText('Sort by'), 'shared')
+
+    // Robin Wright has 3 episodes of the show; raising the minimum to 4 drops that credit.
+    const slider = within(panel).getByRole('slider', { name: /Min. TV episodes/ })
+    expect(slider).toHaveValue('3')
+    fireEvent.change(slider, { target: { value: '4' } })
+    expect(
+      within(panel)
+        .getAllByRole('button', { pressed: false })
+        .map((r) => r.textContent),
+    ).toEqual(['Peter Scolari110.0', 'Robin Wright15.0'])
+    fireEvent.change(slider, { target: { value: '3' } })
 
     await user.click(rows[0])
     expect(within(panel).getByRole('button', { pressed: true })).toHaveTextContent('Robin Wright')

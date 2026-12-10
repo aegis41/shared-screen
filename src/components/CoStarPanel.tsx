@@ -1,5 +1,6 @@
 import { tmdbImage, tmdbPersonUrl } from '../api/tmdb'
 import type { CoStar, Person } from '../api/types'
+import { MIN_EPISODES_RANGE } from '../domain/coStars'
 import { SORT_LABELS, type CoStarSort } from '../domain/sortCoStars'
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   onRetry: () => void
   sort: CoStarSort
   onSortChange: (sort: CoStarSort) => void
+  minEpisodes: number
+  onMinEpisodesChange: (n: number) => void
 }
 
 function Photo({ path, size }: { path: string | null; size: number }) {
@@ -41,6 +44,8 @@ export function CoStarPanel({
   onRetry,
   sort,
   onSortChange,
+  minEpisodes,
+  onMinEpisodesChange,
 }: Props) {
   const done = !creditsLoading && loaded + failed >= total
   const percent = total === 0 ? 0 : Math.round(((loaded + failed) / total) * 100)
@@ -84,6 +89,17 @@ export function CoStarPanel({
               </option>
             ))}
           </select>
+        </label>
+        <label className="costar-panel__episodes">
+          Min. TV episodes together{' '}
+          <input
+            type="range"
+            min={MIN_EPISODES_RANGE[0]}
+            max={MIN_EPISODES_RANGE[1]}
+            value={minEpisodes}
+            onChange={(e) => onMinEpisodesChange(Number(e.target.value))}
+          />{' '}
+          <output>{minEpisodes}</output>
         </label>
       </div>
 

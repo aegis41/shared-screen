@@ -239,3 +239,14 @@ main {
 .costar-panel__controls input {
   font: inherit;
 }
+
+.costar-panel__episodes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.costar-panel__episodes output {
+  min-width: 1.5rem;
+  font-weight: 700;
+}
